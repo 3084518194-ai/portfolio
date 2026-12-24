@@ -65,9 +65,7 @@ slingshot-garden/
 └─ README.md
 ```
 
-## 这个项目是怎么跑起来的
 
-如果你想借它学一点前端，最值得看的是这几处：
 
 1. **输入**：`onPointerDown / onPointerMove / onPointerUp` 把鼠标或手指位置换到 1280×720 的游戏坐标，得到「拉弓向量」`(pullX, pullY)`。  
    松手时 `launch()` 以 `速度 = -拉弓向量 × 0.18` 给小鸟一个初速度。
