@@ -1,69 +1,159 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>卢 | 计算机学生</title>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173b30">
+  <meta name="description" content="弹弓小院：拖拽弹弓，发射小橘，把木箱、冰块和石头搭成的小塔连同捣蛋陶罐一起打碎。">
+  <title>弹弓小院 · Slingshot Grove</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <nav>
-        <div class="nav-container">
-            <div class="logo">卢</div>
-            <div class="nav-links">
-                <a href="#about">关于我</a>
-                <a href="#projects">项目</a>
-                <a href="#contact">联系</a>
-            </div>
-            <button id="theme-toggle" aria-label="切换主题">☀️</button>
-        </div>
-    </nav>
+  <main class="stage" id="stage">
+    <canvas id="game" width="1280" height="720" role="img" aria-label="弹弓小院游戏画面：果园里的弹弓和一座搭好的小塔"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
 
-    <section class="hero">
-        <div class="hero-content">
-            <h1>你好，我是卢</h1>
-            <p class="subtitle">齐鲁师范学院 · 计算机科学与技术 ·/p>
-            <p class="description">热爱代码与设计，专注 AI 与 Web 开发。</p>
-            <div class="hero-buttons">
-                <a href="#projects" class="btn primary">查看我的项目</a>
-                <a href="https://github.com/3084518194-ai" target="_blank" class="btn secondary">GitHub</a>
-            </div>
+    <header class="hud" id="hud" hidden>
+      <div class="hud-level">
+        <span class="hud-level-no" id="hudLevelNo">01</span>
+        <div class="hud-level-copy">
+          <span class="hud-level-kicker" id="hudLevelKicker">第 1 关</span>
+          <strong id="hudLevelName">初试身手</strong>
         </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stat hud-stat-score">
+          <span class="hud-stat-label">得分</span>
+          <strong class="hud-score" id="hudScore">0</strong>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">陶罐</span>
+          <strong class="hud-targets" id="hudTargets">3 / 3</strong>
+        </div>
+        <div class="hud-stat hud-stat-ammo">
+          <span class="hud-stat-label">弹丸</span>
+          <div class="ammo" id="hudAmmo" role="img" aria-label="剩余 4 发弹丸"></div>
+        </div>
+        <div class="hud-tools">
+          <button type="button" class="tool-btn" id="btnSound" aria-label="关闭音效" aria-pressed="true" title="音效 (M)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+              <path class="sound-waves" d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path class="sound-slash" d="M5 5l14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" class="tool-btn" id="btnRestart" aria-label="重新开始这一关" title="重新开始 (R)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.35 6.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M20 4.5V11h-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button type="button" class="tool-btn" id="btnLevels" aria-label="选择关卡" title="选择关卡">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" fill="currentColor"/>
+              <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" fill="currentColor"/>
+              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" fill="currentColor"/>
+              <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="hint" id="hint" hidden>
+      <span class="hint-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M15.5 4.5 8 9.5M15.5 4.5v6.7M15.5 4.5l-4.2 5.2M5 19 11.5 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span id="hintText">按住小橘向后拉，松手发射</span>
+    </div>
+
+    <section class="overlay overlay-home" id="homeScreen" aria-labelledby="homeTitle">
+      <div class="home-card">
+        <svg class="home-bird" viewBox="0 0 140 140" aria-hidden="true">
+          <path d="M86 31C99 10 120 8 132 17c-9 15-25 24-42 23z" fill="#5b9e59" stroke="#2d5f3f" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M90 33c10-7 23-11 37-14" fill="none" stroke="#2f6e42" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M72 35c2-11 5-17 10-22" fill="none" stroke="#75472e" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="66" cy="80" r="45" fill="#f58a3c" stroke="#513625" stroke-width="5"/>
+          <path d="M28 89c4 18 19 32 38 35 8-16 12-29 12-44-13 14-28 21-50 9z" fill="#ffb25e" opacity=".8"/>
+          <ellipse cx="47" cy="91" rx="10" ry="15" transform="rotate(32 47 91)" fill="#ffc27d" stroke="#a4572b" stroke-width="3"/>
+          <ellipse cx="57" cy="67" rx="12.5" ry="13.5" fill="#fffaf0" stroke="#402c20" stroke-width="2.5"/>
+          <ellipse cx="81" cy="67" rx="12.5" ry="13.5" fill="#fffaf0" stroke="#402c20" stroke-width="2.5"/>
+          <circle cx="61" cy="69" r="5" fill="#2c251f"/>
+          <circle cx="85" cy="69" r="5" fill="#2c251f"/>
+          <circle cx="62.5" cy="67" r="1.6" fill="#fff"/>
+          <circle cx="86.5" cy="67" r="1.6" fill="#fff"/>
+          <path d="M45 53 59 58M95 53 81 58" fill="none" stroke="#3b2a20" stroke-width="4" stroke-linecap="round"/>
+          <path d="M62 84c4 8 13 8 17 0-6 3-11 3-17 0z" fill="#f9c54e" stroke="#543721" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M106 119c8 4 15 1 20-5" fill="none" stroke="#f58a3c" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <p class="eyebrow">SLINGSHOT GROVE · 手搭弹射小游戏</p>
+        <h1 class="home-title" id="homeTitle">弹弓<span>小院</span></h1>
+        <p class="home-lede">拉满弹弓，把院子里捣蛋的陶罐，<br>连同它们的小木塔，统统打碎。</p>
+        <div class="home-actions">
+          <button type="button" class="btn btn-primary" id="btnStart">
+            <span>开始挑战</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="btn btn-ghost" id="btnLevelsHome">选择关卡</button>
+        </div>
+        <div class="home-foot">
+          <span>3 个手搭关卡</span><i></i>
+          <span>拖拽瞄准 · 松手发射</span>
+          <span class="home-stars" id="homeStars">★ 0 / 9</span>
+        </div>
+      </div>
     </section>
 
-    <section id="about" class="section">
-        <h2>关于我</h2>
-        <p>计算机大三学生，正在学习大模型应用开发与前端技术。已独立完成多个项目，喜欢把复杂问题做成简洁优雅的体验。未来希望在上海从事软件/AI 相关工作。</p>
+    <section class="overlay overlay-levels" id="levelsScreen" hidden aria-labelledby="levelsTitle">
+      <div class="dialog level-dialog">
+        <button type="button" class="dialog-close" id="btnLevelsClose" aria-label="关闭选关" title="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+        <p class="eyebrow">SELECT A STAGE</p>
+        <h2 id="levelsTitle">挑一个院子，开拆。</h2>
+        <div class="level-grid" id="levelGrid"></div>
+        <p class="dialog-note">每关弹丸有限。打碎所有陶罐就过关；过关时还剩 2 发以上，可以拿到三星。</p>
+      </div>
     </section>
 
-    <section id="projects" class="section">
-        <h2>我的项目</h2>
-        <div class="projects-grid">
-            <div class="project-card">
-                <div class="project-info">
-                    <h3>待办清单 · To-Do List</h3>
-                    <p>简洁实用的任务管理应用，支持添加、完成、删除与本地持久化。</p>
-                    <div class="tags">
-                        <span>HTML</span>
-                        <span>CSS</span>
-                        <span>JavaScript</span>
-                    </div>
-                </div>
-                <a href="https://3084518194-ai.github.io/todo-list-app" target="_blank" class="live-link">在线体验 →</a>
-            </div>
-            <!-- 以后可以在这里继续添加新项目卡片 -->
+    <section class="overlay overlay-result" id="resultScreen" hidden aria-labelledby="resultTitle" aria-live="polite">
+      <div class="dialog result-dialog">
+        <p class="eyebrow" id="resultKicker">STAGE CLEAR</p>
+        <h2 id="resultTitle">院子清静了！</h2>
+        <p class="result-sub" id="resultSub"></p>
+        <div class="result-stars" id="resultStars" role="img" aria-label="获得 3 星"></div>
+        <div class="result-score-row">
+          <div><span>本局得分</span><strong id="resultScore">0</strong></div>
+          <div><span>最佳成绩</span><strong id="resultBest">0</strong></div>
         </div>
-    </section>
-
-    <section id="contact" class="section contact">
-        <h2>联系我</h2>
-        <p>欢迎交流学习、考研、求职等问题。</p>
-        <div class="contact-info">
-            <p>邮箱：3084518194@qq.com</p>
-            <p>GitHub：3084518194-ai</p>
+        <div class="result-new" id="resultNew" hidden>新纪录！</div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary" id="resultPrimary">下一关</button>
+          <button type="button" class="btn btn-ghost" id="resultSecondary">选择关卡</button>
         </div>
+      </div>
     </section>
+  </main>
 
-    <script src="script.js"></script>
+  <div class="rotate-note" role="status">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <rect x="38" y="12" width="44" height="82" rx="10" fill="none" stroke="#f8e9c9" stroke-width="4"/>
+      <circle cx="60" cy="84" r="3.5" fill="#f8e9c9"/>
+      <path d="M88 55c15 14 15 34 1 48M89 103l1-13 13 1" fill="none" stroke="#ffb257" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <strong>把屏幕横过来</strong>
+    <span>院子有点宽，横屏玩更舒服。</span>
+  </div>
+
+  <noscript>
+    <p style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;padding:12px 20px;border-radius:12px;background:#fff8e8;color:#322b22;font:14px/1.5 sans-serif;">
+      弹弓小院需要启用 JavaScript 才能玩，请在浏览器里允许 JavaScript 后刷新页面。
+    </p>
+  </noscript>
+  <p class="sr-only" id="srStatus" aria-live="polite"></p>
+
+  <script src="src/matter.min.js"></script>
+  <script src="src/game.js"></script>
 </body>
 </html>
